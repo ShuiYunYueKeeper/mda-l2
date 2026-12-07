@@ -1,5 +1,5 @@
 {
-  "$comment": "MDA 批注规则的单一可配置真相。levels/statuses 决定合法枚举；levelColors 决定 CLI/GUI 级别配色；levelSeverity 决定段落多批注取色优先级（数值越大越严重）；annotationPattern 决定批注行的识别正则（含一个捕获组用于提取 JSON）。修改后需 npm run build。",
+  "$comment": "MDA 批注规则的单一可配置真相。levels/statuses 决定合法枚举；levelColors 决定级别色条（高饱和，仅作图形，不受文字对比度约束）；levelInk 决定级别标签文字色（按主题分别取值，须满足 WCAG AA 4.5:1，见 tests/core/config.test.ts）；levelSeverity 决定段落多批注取色优先级（数值越大越严重）；annotationPattern 决定批注行的识别正则（含一个捕获组用于提取 JSON）。修改后需 npm run build。",
   "levels": ["critical", "major", "minor", "info"],
   "statuses": ["open", "resolved", "wontfix"],
   "levelColors": {
@@ -7,6 +7,20 @@
     "major": "#e67e22",
     "minor": "#f1c40f",
     "info": "#95a5a6"
+  },
+  "levelInk": {
+    "light": {
+      "critical": "#b42318",
+      "major": "#b54708",
+      "minor": "#636b00",
+      "info": "#57606a"
+    },
+    "dark": {
+      "critical": "#ff8a80",
+      "major": "#fdb022",
+      "minor": "#f7ce45",
+      "info": "#9aa4b2"
+    }
   },
   "levelSeverity": {
     "critical": 3,

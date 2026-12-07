@@ -1007,6 +1007,28 @@
     .btn-clear-all:disabled { opacity: .45; cursor: not-allowed; }
     .btn-clear-all:not(:disabled):hover { background: rgba(231, 76, 60, 0.08); }
     .filter-box { padding: 8px; border-bottom: 1px solid var(--border-light); font-size: 12px; background: var(--bg); }
+    /* 筛选项做成 chip：级别用 --anno-ink-*（对比度达标），与批注条目同一套色 */
+    .anno-filter-chip {
+      display: inline-flex; align-items: center; gap: 3px;
+      margin: 0 6px 4px 0; padding: 2px 7px;
+      border: 1px solid var(--border-light); border-radius: 999px;
+      background: var(--bg-secondary); color: var(--text-muted);
+      font-size: 11px; cursor: pointer; user-select: none;
+    }
+    .anno-filter-chip:hover { border-color: var(--border); }
+    .anno-filter-chip input { margin: 0; width: 11px; height: 11px; }
+    .anno-filter-chip:has(input:checked) {
+      border-color: color-mix(in srgb, currentColor 40%, transparent);
+    }
+    .filter-box .anno-filter-chip[data-level] input:checked + span { font-weight: 600; }
+    /* 级别 chip 的文字色一律取 --anno-ink-*；勾选与否只靠透明度区分，
+       避免 :hover / :has() 把 color 改回正文色（.filter-box label 在下方还会再写一次 color，
+       故这里的选择器要带 label 才能压过它）。 */
+    .filter-box label.anno-filter-chip[data-level="critical"] { color: var(--anno-ink-critical); }
+    .filter-box label.anno-filter-chip[data-level="major"]    { color: var(--anno-ink-major); }
+    .filter-box label.anno-filter-chip[data-level="minor"]    { color: var(--anno-ink-minor); }
+    .filter-box label.anno-filter-chip[data-level="info"]     { color: var(--anno-ink-info); }
+    .filter-box label.anno-filter-chip[data-level]:not(:has(input:checked)) { opacity: .5; }
 
     /* ================= 设置（Cursor 风格双栏）================= */
     .modal-overlay.mda-settings-overlay {
@@ -1224,10 +1246,28 @@
     .filter-box b { color: var(--text); }
     .filter-box label { color: var(--text); }
     #anno-list { flex: 1; overflow: auto; }
-    .anno-item { padding: 10px 8px; border-bottom: 1px solid var(--border-light); cursor: pointer; background: var(--bg); }
+    /* 级别色条落在卡片左缘：与正文里的 .mda-anno-block-line 视觉同源，
+       条色用高饱和 --anno-color-*，标签文字用对比度达标的 --anno-ink-* */
+    .anno-item {
+      padding: 10px 8px; border-bottom: 1px solid var(--border-light);
+      border-left: 3px solid transparent; cursor: pointer; background: var(--bg);
+    }
+    .anno-item[data-level="critical"] { border-left-color: var(--anno-color-critical, #e74c3c); }
+    .anno-item[data-level="major"]    { border-left-color: var(--anno-color-major, #e67e22); }
+    .anno-item[data-level="minor"]    { border-left-color: var(--anno-color-minor, #f1c40f); }
+    .anno-item[data-level="info"]     { border-left-color: var(--anno-color-info, #95a5a6); }
     .anno-item:nth-child(2n) { background: var(--bg-secondary); }
     .anno-item.selected { background: var(--sel-bg); }
-    .anno-meta { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+    .anno-meta { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; display: flex; align-items: center; flex-wrap: wrap; gap: 0 2px; }
+    .anno-level {
+      padding: 0 5px; border-radius: 3px; font-size: 10px; font-weight: 600;
+      color: var(--anno-ink-info, #57606a);
+      background: color-mix(in srgb, currentColor 12%, transparent);
+    }
+    .anno-item[data-level="critical"] .anno-level { color: var(--anno-ink-critical, #b42318); }
+    .anno-item[data-level="major"] .anno-level    { color: var(--anno-ink-major, #b54708); }
+    .anno-item[data-level="minor"] .anno-level    { color: var(--anno-ink-minor, #636b00); }
+    .anno-item[data-level="info"] .anno-level     { color: var(--anno-ink-info, #57606a); }
     .anno-content {
       margin-bottom: 4px; font-size: 13px; color: var(--text);
       white-space: pre-wrap; word-break: break-word; line-height: 1.45;

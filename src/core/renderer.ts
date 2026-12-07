@@ -5,7 +5,9 @@ import { sanitizeHtml } from './html';
 import schema from '../config/annotation-schema.json';
 
 // 级别配色 / 严重度优先级来源于外置配置（src/config/annotation-schema.json）
+// LEVEL_COLORS 只用于色条等图形；标签文字须用 LEVEL_INK（须满足 WCAG AA，见 tests/core/config.test.ts）
 const LEVEL_COLORS = schema.levelColors as Record<AnnotationLevel, string>;
+const LEVEL_INK = schema.levelInk as Record<'light' | 'dark', Record<AnnotationLevel, string>>;
 const LEVEL_SEVERITY = schema.levelSeverity as Record<AnnotationLevel, number>;
 
 function escapeAttr(s: string): string {
@@ -192,4 +194,4 @@ export function renderMarkdown(md: MarkdownIt, text: string): string {
   return md.render(preprocessForRender(text));
 }
 
-export { LEVEL_COLORS, LEVEL_SEVERITY };
+export { LEVEL_COLORS, LEVEL_INK, LEVEL_SEVERITY };

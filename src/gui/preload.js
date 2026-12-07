@@ -262,7 +262,9 @@ const bridge = {
   },
 
   // 级别配色 / 严重度优先级（来源于 src/config/annotation-schema.json，经 core 暴露）
+  // levelColors 只作色条图形；levelInk 是按主题取值的达标文字色
   levelColors: core.LEVEL_COLORS,
+  levelInk: core.LEVEL_INK,
   levelSeverity: core.LEVEL_SEVERITY,
   markdownExtensions: core.MARKDOWN_FILE_EXTENSIONS,
   htmlExtensions: core.HTML_FILE_EXTENSIONS,

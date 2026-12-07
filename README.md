@@ -416,8 +416,9 @@ npm run coverage
 
 ## 规则配置
 
-批注的**枚举值、识别正则、级别配色与严重度**统一外置到 [`src/config/annotation-schema.json`](src/config/annotation-schema.json)，
-作为单一可配置真相；`@mda/core` 与 GUI 均从中派生（GUI 经 preload 暴露 `levelColors`/`levelSeverity`）。
+批注的**枚举值、识别正则、级别配色、级别文字色与严重度**统一外置到 [`src/config/annotation-schema.json`](src/config/annotation-schema.json)，
+作为单一可配置真相；`@mda/core` 与 GUI 均从中派生（GUI 经 preload 暴露 `levelColors`/`levelInk`/`levelSeverity`）。
+`levelColors` 只作色条等图形（保留高饱和），`levelInk` 是按浅色/深色主题分别取值、须满足 WCAG AA 4.5:1 的**标签文字色**。
 
 扩展方式（示例）：
 
@@ -425,7 +426,11 @@ npm run coverage
 {
   "levels": ["critical", "major", "minor", "info"],      // 调整级别枚举
   "statuses": ["open", "resolved", "wontfix"],           // 调整状态枚举
-  "levelColors": { "critical": "#e74c3c", "...": "..." }, // 调整级别配色
+  "levelColors": { "critical": "#e74c3c", "...": "..." }, // 调整级别色条
+  "levelInk": {                                          // 调整级别标签文字色（按主题，须达标）
+    "light": { "critical": "#b42318", "major": "#b54708", "minor": "#636b00", "info": "#57606a" },
+    "dark":  { "critical": "#ff8a80", "major": "#fdb022", "minor": "#f7ce45", "info": "#9aa4b2" }
+  },
   "annotationPattern": "^\\[comment\\]:\\s*<>\\s*\\(@anno\\s+(\\{.+?\\})\\)\\s*$",
   "fileExtensions": ["md", "markdown", "txt", "mdc"],   // GUI 打开/拖拽与 scan -r 识别的扩展名
   "htmlExtensions": ["html", "htm"]                     // GUI 只读渲染打开（不参与批注/编辑）
@@ -433,7 +438,8 @@ npm run coverage
 ```
 
 > 修改后执行 `npm run build`（配置会被复制到 `dist/config/`）。注意：`levels`/`statuses` 同时受
-> `model.ts` 的 TS 字面联合类型约束，新增枚举值需同步该类型。`fileExtensions` 由 core 暴露
+> `model.ts` 的 TS 字面联合类型约束，新增枚举值需同步该类型；新增级别还须补齐 `levelColors` 与
+> `levelInk.light/dark`，否则 `tests/core/config.test.ts` 的对比度断言会失败。`fileExtensions` 由 core 暴露
 > `MARKDOWN_FILE_EXTENSIONS` / `isMarkdownPath`，GUI preload 同步暴露给渲染层；`htmlExtensions`
 > 对应 `HTML_FILE_EXTENSIONS` / `isHtmlPath`，GUI 另以 `isOpenablePath` 统一判定可打开文档。
 

@@ -66,7 +66,15 @@
   var annoFilterRevision = 0;
 
   var LEVEL_COLORS = (api && api.levelColors) || { critical: '#e74c3c', major: '#e67e22', minor: '#f1c40f', info: '#95a5a6' };
+  // 级别标签文字色：色条用高饱和 levelColors，但 #f1c40f 在白底仅 1.66:1，
+  // 直接当 12px 粗体文字会糊成一片。故文字另取同色系墨水值，按主题切换。
+  var LEVEL_INK = (api && api.levelInk) || {
+    light: { critical: '#b42318', major: '#b54708', minor: '#636b00', info: '#57606a' },
+    dark: { critical: '#ff8a80', major: '#fdb022', minor: '#f7ce45', info: '#9aa4b2' },
+  };
   var LEVEL_ORDER = (api && api.levelSeverity) || { critical: 3, major: 2, minor: 1, info: 0 };
+  // 与 annotation-schema.json 的 levels 顺序一致；渲染层无法 require，故本地列出。
+  var ANNOTATION_LEVEL_KEYS = ['critical', 'major', 'minor', 'info'];
 
   // DOM 元素
   var previewEl, annoListEl, statusFiltersEl, levelFiltersEl, tagFiltersEl, tagFiltersRow;
@@ -3565,11 +3573,40 @@
   // ---- 主题（深色模式）----
   function isDark() { return document.documentElement.getAttribute('data-theme') === 'dark'; }
 
+  /**
+   * 把级别色写进 CSS 变量：条色（高饱和）与标签墨水色（达标对比度）分开，
+   * 这样主题切换只改属性、无需重画画板。批注列表/筛选器统一走 var(--anno-ink-*)。
+   */
+  function applyLevelColorVars() {
+    var rootStyle = document.documentElement.style;
+    var ink = LEVEL_INK[isDark() ? 'dark' : 'light'] || {};
+    for (var i = 0; i < ANNOTATION_LEVEL_KEYS.length; i++) {
+      var lv = ANNOTATION_LEVEL_KEYS[i];
+      if (LEVEL_COLORS[lv]) rootStyle.setProperty('--anno-color-' + lv, LEVEL_COLORS[lv]);
+      if (ink[lv]) rootStyle.setProperty('--anno-ink-' + lv, ink[lv]);
+    }
+  }
+
   function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
+    applyLevelColorVars();
+  }
+
+  /**
+   * 主题属性可能被别处直接改写（e2e 采集脚本、DevTools 调试），
+   * 用观察器兜住，避免级别色变量停在旧主题的取值上。
+   */
+  function watchThemeAttribute() {
+    if (typeof MutationObserver === 'undefined') return;
+    new MutationObserver(function (records) {
+      for (var i = 0; i < records.length; i++) {
+        if (records[i].attributeName === 'data-theme') { applyLevelColorVars(); return; }
+      }
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   }
 
   function initTheme() {
+    watchThemeAttribute();
     var saved = null;
     try { saved = localStorage.getItem('mda-theme'); } catch (e) { /* ignore */ }
     if (saved === 'dark' || saved === 'light') {
@@ -9465,8 +9502,8 @@
     var html = '';
     for (var k = 0; k < keys.length; k++) {
       var c = filterTags[keys[k]] ? 'checked' : '';
-      html += '<label style="margin-right:8px;cursor:pointer;font-size:11px">' +
-        '<input type="checkbox" ' + c + ' data-tag="' + escHtml(keys[k]) + '">' + escHtml(keys[k]) + '</label>';
+      html += '<label class="anno-filter-chip" data-tag-key="' + escHtml(keys[k]) + '">' +
+        '<input type="checkbox" ' + c + ' data-tag="' + escHtml(keys[k]) + '"><span>' + escHtml(keys[k]) + '</span></label>';
     }
     tagFiltersEl.innerHTML = html;
     var cbs = tagFiltersEl.querySelectorAll('input[type=checkbox]');
@@ -9479,8 +9516,8 @@
     var html = '';
     ['open', 'resolved', 'wontfix'].forEach(function (s) {
       var c = filterStatus[s] ? 'checked' : '';
-      html += '<label style="margin-right:8px;cursor:pointer;font-size:11px">' +
-        '<input type="checkbox" ' + c + ' data-status="' + s + '">' + s + '</label>';
+      html += '<label class="anno-filter-chip" data-status="' + s + '">' +
+        '<input type="checkbox" ' + c + ' data-status="' + s + '"><span>' + s + '</span></label>';
     });
     statusFiltersEl.innerHTML = html;
     var cbs = statusFiltersEl.querySelectorAll('input');
@@ -9493,9 +9530,9 @@
     var html = '';
     ['critical', 'major', 'minor', 'info'].forEach(function (l) {
       var c = filterLevel[l] ? 'checked' : '';
-      html += '<label style="margin-right:8px;cursor:pointer;font-size:11px">' +
+      html += '<label class="anno-filter-chip" data-level="' + l + '">' +
         '<input type="checkbox" ' + c + ' data-level="' + l + '">' +
-        '<span style="color:' + LEVEL_COLORS[l] + ';font-weight:bold">' + l + '</span></label>';
+        '<span>' + l + '</span></label>';
     });
     levelFiltersEl.innerHTML = html;
     var cbs = levelFiltersEl.querySelectorAll('input');
@@ -9560,11 +9597,11 @@
           '</button>')
         : '';
 
-      html += '<div class="anno-item' + selCls + '" data-anno-id="' + escHtml(a.id) + '">' +
+      html += '<div class="anno-item' + selCls + '" data-anno-id="' + escHtml(a.id) +
+        '" data-level="' + escHtml(a.level) + '">' +
         '<div class="anno-meta">' +
-        '<span style="border-left:3px solid ' + LEVEL_COLORS[a.level] + ';padding-left:4px;margin-right:8px"></span>' +
         uiT('linePrefix') + (a.line || '?') + anchorBadge + staleBadge + ' · ' +
-        '<span style="color:' + LEVEL_COLORS[a.level] + ';font-weight:bold">' + a.level + '</span> · ' +
+        '<span class="anno-level">' + a.level + '</span> · ' +
         '<span>' + a.status + '</span> · ' + (a.created_at || '').slice(0, 10) +
         '</div>' +
         '<div class="' + bodyCls + '">' + escHtml(full) + '</div>' +
