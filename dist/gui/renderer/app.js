@@ -85,7 +85,7 @@
   var cm6HostEl = null;
   var cmEditToolbarSlotEl = null;
   var cm6SearchSession = null;
-  var tbEditBtn, tbPanelBtn, tbFilesBtn, tbFileNameEl, addBtn, clearAllBtn;
+  var tbEditBtn, tbPanelBtn, tbFilesBtn, tbFileNameEl, addBtn, clearAllBtn, panelMoreBtn;
   /** @type {HTMLElement | null} */
   var topToolbarTipEl = null;
   /** @type {HTMLElement | null} */
@@ -1139,6 +1139,11 @@
   function applyUiLang() {
     applyTopToolbarTipData();
     if (clearAllBtn) clearAllBtn.textContent = uiT('btnClearAllAnnos');
+    if (panelMoreBtn) {
+      panelMoreBtn.textContent = '⋯';
+      panelMoreBtn.title = uiT('panelMore');
+      panelMoreBtn.setAttribute('aria-label', uiT('panelMore'));
+    }
     if (editorEl) editorEl.placeholder = uiT('editorPlaceholder');
     document.querySelectorAll('[data-i18n-filter]').forEach(function (el) {
       var k = el.getAttribute('data-i18n-filter');
@@ -3395,7 +3400,8 @@
         '<div id="panel-pane" class="hidden">' +
           '<div class="panel-head">' +
             '<button id="btn-add" class="btn-primary" disabled></button>' +
-            '<button id="btn-clear-all" class="btn-clear-all" disabled></button>' +
+            '<button id="btn-panel-more" class="btn-panel-more" disabled aria-haspopup="menu" aria-expanded="false"></button>' +
+            '<button id="btn-clear-all" class="btn-clear-all" disabled hidden></button>' +
           '</div>' +
           '<div class="filter-box">' +
             '<div style="margin-bottom:4px"><b data-i18n-filter="filterStatus"></b> <span id="status-filters"></span></div>' +
@@ -3435,6 +3441,7 @@
     tbFileNameEl = document.getElementById('tb-filename');
     addBtn = document.getElementById('btn-add');
     clearAllBtn = document.getElementById('btn-clear-all');
+    panelMoreBtn = document.getElementById('btn-panel-more');
     bindTopToolbarTips();
     applyTopToolbarTipData();
 
@@ -3455,6 +3462,13 @@
     });
     if (clearAllBtn) {
       clearAllBtn.addEventListener('click', function () { clearAllAnnotationsInFile(); });
+    }
+    if (panelMoreBtn) {
+      panelMoreBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (panelMoreMenu) closePanelMoreMenu();
+        else openPanelMoreMenu();
+      });
     }
     tbFilesBtn.addEventListener('click', function () { toggleFilesSidebar(); });
     tbEditBtn.addEventListener('click', function () { toggleEditor(); });
@@ -6804,6 +6818,10 @@
     if (clearAllBtn) {
       clearAllBtn.disabled = docState !== 'open' || !currentFilePath || !annotations.length || htmlDoc;
     }
+    if (panelMoreBtn) {
+      // 清空入口收在菜单里：按钮本身只在有文档可操作时可用
+      panelMoreBtn.disabled = docState !== 'open' || !currentFilePath || htmlDoc;
+    }
     if (isCm6Ready() && cm6Editor && typeof cm6Editor.refreshToolbar === 'function') {
       cm6Editor.refreshToolbar();
     }
@@ -9621,6 +9639,7 @@
 
     annoListEl.innerHTML = html;
     if (addBtn) updateAnnoAddButton();
+    if (panelMoreBtn) panelMoreBtn.disabled = !currentFilePath || htmlDoc;
     if (clearAllBtn) {
       clearAllBtn.disabled = !currentFilePath || !annotations.length;
     }
@@ -9721,6 +9740,63 @@
     var anno = findAnno(id);
     if (!anno) return;
     showEditDialog('edit', anno, null);
+  }
+
+  var panelMoreMenu = null;
+
+  function removePanelMoreMenu() {
+    if (panelMoreMenu && panelMoreMenu.parentNode) panelMoreMenu.parentNode.removeChild(panelMoreMenu);
+    panelMoreMenu = null;
+    if (panelMoreBtn) panelMoreBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  /** 面板头的 ⋯ 菜单：收纳破坏性/低频操作，避免它们常驻占用列表空间。 */
+  function openPanelMoreMenu() {
+    closePanelMoreMenu();
+    if (!panelMoreBtn) return;
+    var canClear = !htmlDoc && !!currentFilePath && annotations.length > 0;
+    var menu = document.createElement('div');
+    menu.className = 'mda-context-menu';
+    menu.setAttribute('role', 'menu');
+    menu.innerHTML =
+      '<div class="mda-menu-item' + (canClear ? '' : ' disabled') + '" role="menuitem" data-act="clear-all">' +
+        '<span>' + uiT('btnClearAllAnnos') + '</span>' +
+      '</div>';
+    document.body.appendChild(menu);
+    panelMoreMenu = menu;
+    panelMoreBtn.setAttribute('aria-expanded', 'true');
+
+    var rect = panelMoreBtn.getBoundingClientRect();
+    menu.style.left = Math.max(4, Math.min(rect.right - menu.offsetWidth,
+      window.innerWidth - menu.offsetWidth - 4)) + 'px';
+    menu.style.top = Math.min(rect.bottom + 4, window.innerHeight - menu.offsetHeight - 4) + 'px';
+
+    menu.addEventListener('click', function (e) {
+      var item = e.target.closest('[data-act]');
+      if (!item || item.classList.contains('disabled')) return;
+      closePanelMoreMenu();
+      if (item.dataset.act === 'clear-all') clearAllAnnotationsInFile();
+    });
+    setTimeout(function () {
+      document.addEventListener('click', panelMoreDismiss, true);
+      document.addEventListener('keydown', panelMoreKeydown, true);
+    }, 0);
+  }
+
+  function panelMoreDismiss(ev) {
+    if (ev.type === 'click' && (panelMoreMenu && panelMoreMenu.contains(ev.target))) return;
+    if (ev.type === 'click' && panelMoreBtn && panelMoreBtn.contains(ev.target)) return;
+    closePanelMoreMenu();
+  }
+
+  function panelMoreKeydown(ev) {
+    if (ev.key === 'Escape') { ev.preventDefault(); closePanelMoreMenu(); }
+  }
+
+  function closePanelMoreMenu() {
+    removePanelMoreMenu();
+    document.removeEventListener('click', panelMoreDismiss, true);
+    document.removeEventListener('keydown', panelMoreKeydown, true);
   }
 
   function clearAllAnnotationsInFile() {

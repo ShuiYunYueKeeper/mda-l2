@@ -252,9 +252,22 @@ test('17 批注筛选区', async () => {
   });
 });
 
+test('17b 批注面板更多菜单', async () => {
+  await optional('批注面板更多菜单', async () => {
+    await win.locator('#btn-panel-more').click();
+    await win.waitForTimeout(400);
+    // 全景带上面板头，才看得出菜单挂在哪个按钮上
+    await win.screenshot({ path: path.join(OUT_DIR, '17b-panel-more-menu.png') });
+    await win.keyboard.press('Escape');
+    await win.waitForTimeout(300);
+  });
+});
+
 test('18 清空全部批注确认', async () => {
   await optional('清空批注确认', async () => {
-    await win.locator('#btn-clear-all').click();
+    // 清空入口收在面板头的 ⋯ 菜单里（不再常驻占一屏）
+    await win.locator('#btn-panel-more').click();
+    await win.locator('.mda-context-menu [data-act="clear-all"]').click();
     await win.waitForTimeout(700);
     await shot('18-clear-annos-confirm');
     await win.keyboard.press('Escape');

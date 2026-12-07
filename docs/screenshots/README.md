@@ -44,6 +44,7 @@ npx playwright test tests/e2e/capture/docs-screenshots.spec.ts
 | `v3/16-anno-dialog.png` | 批注编辑对话框 | ✅ |
 | `v3/16b-anno-dialog-detail.png` | 批注对话框细节 | — |
 | `v3/17-anno-filters.png` | 批注筛选区 | — |
+| `v3/17b-panel-more-menu.png` | 批注面板「更多」菜单 | — |
 | `v3/18-clear-annos-confirm.png` | 清空全部批注确认 | ✅ |
 | `v3/19-settings.png` | 设置对话框 | ✅ |
 | `v3/19b-settings-detail.png` | 设置项细节 | — |
