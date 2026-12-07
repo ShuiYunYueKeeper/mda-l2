@@ -277,13 +277,18 @@
 
 
 
-    function setCollapsed(val) {
+    /**
+     * @param {boolean} val 是否收起
+     * @param {{ persist?: boolean }} [opts] persist=false 用于窄窗自动降级：
+     *   只改本次会话的可见性，不覆盖用户「我平时把侧栏收起来/展开」的习惯。
+     */
+    function setCollapsed(val, opts) {
 
       collapsed = !!val;
 
       if (railEl) railEl.classList.toggle('collapsed', collapsed);
 
-      if (rememberLayout()) {
+      if (rememberLayout() && !(opts && opts.persist === false)) {
 
         try { localStorage.setItem('mda-file-sidebar-collapsed', collapsed ? '1' : '0'); } catch (e) { /* ignore */ }
 

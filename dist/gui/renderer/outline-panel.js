@@ -90,10 +90,15 @@
       if (collapseBtn) collapseBtn.title = tr('outlineCollapse');
     }
 
-    function setCollapsed(val, skipNotify) {
+    /**
+     * @param {boolean} val 是否收起
+     * @param {boolean} [skipNotify] 是否跳过 onCollapsedChange 回调
+     * @param {{ persist?: boolean }} [opts] persist=false 用于窄窗自动降级，不覆盖用户习惯
+     */
+    function setCollapsed(val, skipNotify, opts) {
       collapsed = !!val;
       container.classList.toggle('collapsed', collapsed);
-      if (rememberLayout()) {
+      if (rememberLayout() && !(opts && opts.persist === false)) {
         try { localStorage.setItem('mda-outline-collapsed', collapsed ? '1' : '0'); } catch (e) { /* ignore */ }
       }
       applyLang();

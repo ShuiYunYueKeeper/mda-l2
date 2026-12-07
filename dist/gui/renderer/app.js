@@ -1318,6 +1318,9 @@
         if (workspaceRoot && leftRailEl && !leftRailEl.classList.contains('hidden') && fileSidebar) {
           e.preventDefault();
           fileSidebar.toggleCollapsed();
+          // 与点击按钮同义：用户手动展开后不再被窄窗自动收起
+          markPaneManuallyShown('files');
+          updateToolbar();
         }
         return;
       }
@@ -1336,6 +1339,7 @@
       refreshWelcomeRecents();
     });
     applyUiLang();
+    initAutoFitPanes();
     updateToolbar();
   }
 
@@ -2484,6 +2488,8 @@
     }
     applyCm6DocumentUi();
     updateToolbar();
+    // 预览可用宽在文档打开/关闭时才真正确定，此时重新评估窄窗降级
+    scheduleAutoFitPanes();
     setTitle(currentFilePath);
   }
 
@@ -3531,19 +3537,23 @@
       outlineFloatBtn.addEventListener('click', function (e) {
         e.stopPropagation();
         if (outlinePanelUi) outlinePanelUi.setCollapsed(false);
+        // 窄窗下用户主动展开大纲 = 明确表态，解除自动收起
+        markPaneManuallyShown('outline');
       });
     }
 
     setupSplitter(splitFilesEl, leftRailEl, 'left', {
+      paneName: 'files',
       defaultWidth: PANE_DEFAULT.files,
       minWidth: 140,
       maxRatio: 0.45,
       widthStorageKey: FILES_WIDTH_KEY,
     });
-    setupSplitter(splitLeftEl, editorPaneEl, 'left');
-    setupSplitter(splitRightEl, panelPaneEl, 'right');
+    setupSplitter(splitLeftEl, editorPaneEl, 'left', { paneName: 'editor' });
+    setupSplitter(splitRightEl, panelPaneEl, 'right', { paneName: 'panel' });
     var outlineHostEl = document.getElementById('outline-host');
     setupSplitter(splitOutlineEl, outlineHostEl, 'left', {
+      paneName: 'outline',
       widthStorageKey: OUTLINE_WIDTH_KEY,
       defaultWidth: PANE_DEFAULT.outline,
       minWidth: 120,
@@ -4213,6 +4223,8 @@
       return;
     }
     fileSidebar.toggleCollapsed();
+    // 用户显式展开 = 明确表态，解除窄窗下对该栏的自动收起
+    markPaneManuallyShown('files');
     updateToolbar();
   }
 
@@ -4292,6 +4304,87 @@
   function togglePanel() {
     applyPanelVisible(!panelVisible);
     savePanelVisiblePref(panelVisible);
+    // 批注栏是核心工作区、不参与自动降级；但它一变宽窄就影响预览可用宽，需重新评估
+    scheduleAutoFitPanes();
+  }
+
+  // ---- 窄窗自适应降级 ----
+  /*
+   * 窗口缩到 900px 时三栏全开，正文只剩约 118px（约 7 个汉字）。这里按「预览可用宽」
+   * 而非窗口宽判定，因为分栏可拖、文件树可收，元素实际宽度才是真约束。
+   * 只降级只读辅助栏（大纲、文件树），选手可拖回来；批注栏是核心工作区，不动它。
+   * 关键：自动收起不写 localStorage——否则用户的「我平时展开大纲」习惯会被一次窄窗污染。
+   */
+  var PANE_FIT = { outline: 560, files: 470, restoreSlack: 40 };
+  var autoHiddenPanes = { outline: false, files: false };
+  // 用户手动展开过某栏后，本次会话不再对该栏自动收起（否则下一次布局变化又把它收掉，
+  // 观感是「点了没反应」）。
+  var autoFitOptOut = { outline: false, files: false };
+  var autoFitScheduled = false;
+
+  function previewUsableWidth() {
+    var el = previewScrollEl || previewPaneEl;
+    return el ? el.getBoundingClientRect().width : 0;
+  }
+
+  /** 用户手动展开某栏时解除自动接管；收起时不解除（下次变宽仍可自动恢复）。 */
+  function markPaneManuallyShown(name) {
+    var shown = name === 'files'
+      ? !!(fileSidebar && !fileSidebar.isCollapsed())
+      : !!(outlinePanelUi && !outlinePanelUi.isCollapsed());
+    if (shown) {
+      autoHiddenPanes[name] = false;
+      autoFitOptOut[name] = true;
+    }
+  }
+
+  function applyAutoFitPanes() {
+    autoFitScheduled = false;
+    if (htmlDoc || docState === 'welcome') return;
+    var w = previewUsableWidth();
+    if (!w) return;
+
+    var outlineOn = !!(outlinePanelUi && !outlinePanelUi.isCollapsed());
+    var filesOn = !!(fileSidebar && !fileSidebar.isCollapsed() && leftRailEl && !leftRailEl.classList.contains('hidden'));
+
+    // 收起：预览窄到阈值以下（用户手动展开过的栏不在此列）
+    if (outlineOn && !autoFitOptOut.outline && w < PANE_FIT.outline) {
+      autoHiddenPanes.outline = true;
+      outlinePanelUi.setCollapsed(true, false, { persist: false });
+    }
+    if (filesOn && !autoFitOptOut.files && w < PANE_FIT.files) {
+      autoHiddenPanes.files = true;
+      fileSidebar.setCollapsed(true, { persist: false });
+    }
+
+    // 恢复：窗口变宽到阈值之上，且这栏当初是被自动收起的
+    var restored = false;
+    if (autoHiddenPanes.outline && outlinePanelUi && outlinePanelUi.isCollapsed() &&
+        w >= PANE_FIT.outline + PANE_FIT.restoreSlack) {
+      autoHiddenPanes.outline = false;
+      outlinePanelUi.setCollapsed(false, false, { persist: false });
+      restored = true;
+    }
+    if (autoHiddenPanes.files && fileSidebar && fileSidebar.isCollapsed() &&
+        w >= PANE_FIT.files + PANE_FIT.restoreSlack) {
+      autoHiddenPanes.files = false;
+      fileSidebar.setCollapsed(false, { persist: false });
+      restored = true;
+    }
+    if (restored) updateToolbar();
+  }
+
+  function scheduleAutoFitPanes() {
+    if (autoFitScheduled) return;
+    autoFitScheduled = true;
+    requestAnimationFrame(applyAutoFitPanes);
+  }
+
+  function initAutoFitPanes() {
+    if (typeof ResizeObserver === 'undefined') return;
+    var host = document.getElementById('content-row');
+    if (!host) return;
+    new ResizeObserver(scheduleAutoFitPanes).observe(host);
   }
 
   // 刷新编辑器语法高亮层与行号槽（与 textarea 内容对齐）
@@ -4330,6 +4423,11 @@
     var minW = opts.minWidth != null ? opts.minWidth : 220;
     var maxRatio = opts.maxRatio != null ? opts.maxRatio : 0.7;
     var widthKey = opts.widthStorageKey || null;
+
+    if (opts.paneName) {
+      splitter.setAttribute('data-pane', opts.paneName);
+      paneEl.setAttribute('data-pane', opts.paneName);
+    }
 
     function persistWidth() {
       if (!widthKey) return;
