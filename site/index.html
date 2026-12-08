@@ -133,12 +133,47 @@
         <li>v3.1.0</li>
       </ul>
 
-      <figure class="shot">
-        <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i><span>MDA — samples/demo.md</span></div>
-        <img src="assets/screenshot-preview.png" width="1440" height="900" alt="MDA 界面：左侧文件树与文档大纲，中间是渲染后的 Markdown 正文，右侧是带级别色条的批注面板。" fetchpriority="high">
-      </figure>
+      <div class="duo" data-view="both" id="duo-demo">
+        <div class="duo-bar">
+          <span class="duo-file">samples/review.md</span>
+          <div class="duo-tabs" role="tablist" aria-label="并排 / 源码 / 渲染">
+            <button type="button" role="tab" aria-selected="true" data-view-btn="both">并排</button>
+            <button type="button" role="tab" aria-selected="false" data-view-btn="src">源码</button>
+            <button type="button" role="tab" aria-selected="false" data-view-btn="render">渲染</button>
+          </div>
+        </div>
+        <div class="duo-body">
+          <div class="duo-pane" data-pane="src">
+            <div class="duo-label">文件内容</div>
+<pre class="duo-src"><span class="anno">[comment]: &lt;&gt; (@anno {
+  "content": "这一段的结论需要数据支撑",
+  <b>"level": "major"</b>, "status": "open"
+})</span><span class="body">本地优先意味着文档默认留在你的电脑上，
+只有你主动分享时才会离开。
+
+它不依赖账号，也不上传任何内容——
+所以断网时它仍然是完整的。</span></pre>
+          </div>
+          <div class="duo-pane" data-pane="render">
+            <div class="duo-label">渲染结果</div>
+            <div class="duo-prose">
+              <h3>本地优先意味着什么</h3>
+              <p>文档默认留在你的电脑上，只有你主动分享时才会离开。</p>
+              <p>它不依赖账号，也不上传任何内容——所以断网时它仍然是完整的。</p>
+            </div>
+          </div>
+        </div>
+        <div class="duo-foot">
+          <span class="ok">✓</span> 那条批注在渲染结果里完全不可见，但它就在文件第 1 行，随 git 一起提交。
+        </div>
+      </div>
     </div>
   </section>
+
+  <figure class="shot">
+    <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i><span>MDA — samples/review.md</span></div>
+    <img src="assets/screenshot-preview.png" width="1440" height="900" alt="MDA 界面：左侧文件树与文档大纲，中间是渲染后的 Markdown 正文，右侧是带级别色条的批注面板。" loading="lazy">
+  </figure>
 
   <section id="why" class="section">
     <div class="wrap">
@@ -330,5 +365,21 @@
     <p class="copy">© 2026 MDA · MIT License · 本页由项目维护者维护</p>
   </div>
 </footer>
+<script>
+  // 双面演示：只切换显示状态，默认两栏同显（无 JS 时也能完整阅读）
+  (function () {
+    var duo = document.getElementById('duo-demo');
+    if (!duo) return;
+    var tabs = duo.querySelectorAll('[data-view-btn]');
+    duo.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-view-btn]');
+      if (!btn) return;
+      duo.setAttribute('data-view', btn.getAttribute('data-view-btn'));
+      for (var i = 0; i < tabs.length; i++) {
+        tabs[i].setAttribute('aria-selected', String(tabs[i] === btn));
+      }
+    });
+  })();
+</script>
 </body>
 </html>

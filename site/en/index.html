@@ -131,12 +131,48 @@
         <li>v3.1.0</li>
       </ul>
 
-      <figure class="shot">
-        <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i><span>MDA — samples/demo.md</span></div>
-        <img src="../assets/screenshot-preview.png" width="1440" height="900" alt="MDA UI: file tree and document outline on the left, rendered Markdown in the middle, comment panel with severity bars on the right." fetchpriority="high">
-      </figure>
+      <div class="duo" data-view="both" id="duo-demo">
+        <div class="duo-bar">
+          <span class="duo-file">samples/review.md</span>
+          <div class="duo-tabs" role="tablist" aria-label="Side by side / source / rendered">
+            <button type="button" role="tab" aria-selected="true" data-view-btn="both">Side by side</button>
+            <button type="button" role="tab" aria-selected="false" data-view-btn="src">Source</button>
+            <button type="button" role="tab" aria-selected="false" data-view-btn="render">Rendered</button>
+          </div>
+        </div>
+        <div class="duo-body">
+          <div class="duo-pane" data-pane="src">
+            <div class="duo-label">File contents</div>
+<pre class="duo-src"><span class="anno">[comment]: &lt;&gt; (@anno {
+  "content": "this conclusion needs data to back it",
+  <b>"level": "major"</b>, "status": "open"
+})</span><span class="body">Local-first means the document stays on your
+computer by default, and leaves only when
+you choose to share it.
+
+It needs no account and uploads nothing —
+so it still works fully offline.</span></pre>
+          </div>
+          <div class="duo-pane" data-pane="render">
+            <div class="duo-label">Rendered</div>
+            <div class="duo-prose">
+              <h3>What local-first means</h3>
+              <p>The document stays on your computer by default, and leaves only when you choose to share it.</p>
+              <p>It needs no account and uploads nothing — so it still works fully offline.</p>
+            </div>
+          </div>
+        </div>
+        <div class="duo-foot">
+          <span class="ok">✓</span> That comment is invisible in the rendered output, yet it sits on line 1 of the file and travels with git.
+        </div>
+      </div>
     </div>
   </section>
+
+  <figure class="shot">
+    <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i><span>MDA — samples/review.md</span></div>
+    <img src="../assets/screenshot-preview.png" width="1440" height="900" alt="MDA UI: file tree and document outline on the left, rendered Markdown in the middle, comment panel with severity bars on the right." loading="lazy">
+  </figure>
 
   <section id="why" class="section">
     <div class="wrap">
@@ -328,5 +364,21 @@ until you choose to share it.</code></pre>
     <p class="copy">© 2026 MDA · MIT License · Maintained by the project authors</p>
   </div>
 </footer>
+<script>
+  // Side-by-side demo: toggles visibility only; both panes show by default without JS.
+  (function () {
+    var duo = document.getElementById('duo-demo');
+    if (!duo) return;
+    var tabs = duo.querySelectorAll('[data-view-btn]');
+    duo.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-view-btn]');
+      if (!btn) return;
+      duo.setAttribute('data-view', btn.getAttribute('data-view-btn'));
+      for (var i = 0; i < tabs.length; i++) {
+        tabs[i].setAttribute('aria-selected', String(tabs[i] === btn));
+      }
+    });
+  })();
+</script>
 </body>
 </html>
